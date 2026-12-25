@@ -59,5 +59,24 @@ class TestDSpineDraftGraphEligibility(unittest.TestCase):
             self.assertEqual(len(worker.draft_model_runner.capture_tail_hooks), 1)
 
 
+class TestDFlashTritonCapability(unittest.TestCase):
+    def test_dflash_uses_platform_triton_capability(self):
+        for expected in (True, False):
+            with self.subTest(supports_triton=expected):
+                worker = SimpleNamespace()
+                with (
+                    patch.object(
+                        dflash_worker_v2, "support_triton", return_value=expected
+                    ),
+                    patch.object(dflash_worker_v2, "is_cuda", return_value=False),
+                    patch.object(dflash_worker_v2, "is_hip", return_value=False),
+                    patch.object(dflash_worker_v2, "is_xpu", return_value=False),
+                ):
+                    DFlashWorkerV2._configure_triton_paths(worker)
+                self.assertEqual(worker._use_triton_prepare_block, expected)
+                self.assertEqual(worker._use_triton_accept_bonus, expected)
+                self.assertEqual(worker._use_triton_compact_rebuild, expected)
+
+
 if __name__ == "__main__":
     unittest.main()
